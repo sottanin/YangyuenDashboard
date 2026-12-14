@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { canAccessChart, canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
 import { parseReportDateRange, ReportPeriodError } from '@/lib/reporting/reportPeriod'
@@ -10,7 +11,7 @@ function parsePage(value: string | null): number {
   return Number.isSafeInteger(parsed) && parsed > 0 ? Math.min(parsed, 1_000_000) : 1
 }
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
+async function GETHandler(request: NextRequest): Promise<NextResponse> {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canAccessMenu(admin, 'nft-vouchers')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -38,3 +39,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Unable to load NFT vouchers' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/reports/nft-vouchers", "GET", GETHandler)

@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { canAccessAnyChart, canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
@@ -9,7 +10,7 @@ function serialize(annotation: { id: string; date: Date; event: string; createdA
   return { ...annotation, date: annotation.date.toISOString().slice(0, 10), createdAt: annotation.createdAt.toISOString(), updatedAt: annotation.updatedAt.toISOString() }
 }
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
+async function GETHandler(request: NextRequest): Promise<NextResponse> {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canAccessMenu(admin, 'kap20-analysis') || !canAccessAnyChart(admin, ['kap20.daily-transaction-count', 'kap20.daily-transfer-volume'])) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function POSTHandler(request: NextRequest): Promise<NextResponse> {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canAccessMenu(admin, 'kap20-analysis') || !canAccessAnyChart(admin, ['kap20.daily-transaction-count', 'kap20.daily-transfer-volume'])) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -50,3 +51,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Failed to save annotation' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/reports/kap20/annotations", "GET", GETHandler)
+
+export const POST = withSystemLog("/api/reports/kap20/annotations", "POST", POSTHandler)

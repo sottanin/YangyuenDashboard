@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { Prisma } from '@prisma/client'
 import { NextRequest, NextResponse } from 'next/server'
 import { canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
@@ -26,7 +27,7 @@ async function authorizeRead(workspaceId: number): Promise<NextResponse | null> 
   return workspace ? null : NextResponse.json({ error: 'Workspace not found' }, { status: 404 })
 }
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
+async function GETHandler(request: NextRequest): Promise<NextResponse> {
   const workspaceId = workspaceIdFrom(request.nextUrl.searchParams.get('workspace'))
   if (workspaceId === null) return NextResponse.json({ error: 'Select a workspace' }, { status: 400 })
   const denied = await authorizeRead(workspaceId)
@@ -83,7 +84,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   return NextResponse.json({ rows, pagination: { page: resolvedPage, pageSize: PAGE_SIZE, total, totalPages } })
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function POSTHandler(request: NextRequest): Promise<NextResponse> {
   const authorization = await authorizeSystemMutation()
   if (authorization !== 'allowed') return NextResponse.json({ error: authorization === 'unauthorized' ? 'Unauthorized' : 'Only superadmin can import Wallet Mapping data' }, { status: authorization === 'unauthorized' ? 401 : 403 })
   try {
@@ -123,6 +124,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         const batch = rows.slice(index, index + 1_000)
         await transaction.walletMapping.createMany({ data: batch.map((row) => ({ workspaceId, userId: row.userId, normalizedUserId: row.normalizedUserId, walletAddress: row.walletAddress, normalizedWalletAddress: row.normalizedWalletAddress })) })
       }
+      const actor = await getCurrentAdmin()
+      if (actor) await transaction.systemLog.create({ data: { category: 'audit', action: 'wallet-mapping.import', outcome: 'success', actorId: actor.id, actorName: actor.username, workspaceId, entityType: 'wallet-mapping', summary: 'Wallet mappings imported', metadata: { totalRecords: rows.length, newRecords, duplicateRecords, overwrite } } })
     }, { timeout: 30_000 })
     return NextResponse.json({ totalRecords: rows.length, importedRecords: newRecords, overwrittenRecords: overwrite ? duplicateRecords : 0 })
   } catch (error) {
@@ -132,3 +135,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: safeMessage }, { status: 400 })
   }
 }
+
+export const GET = withSystemLog("/api/wallet-mapping", "GET", GETHandler)
+
+export const POST = withSystemLog("/api/wallet-mapping", "POST", POSTHandler)

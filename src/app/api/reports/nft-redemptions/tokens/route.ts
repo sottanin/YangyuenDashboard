@@ -1,10 +1,11 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
 import { listNftReportTokens } from '@/lib/reporting/nftRedemptionsAnalysis'
 import { isSelectableReportWorkspace, parseWorkspaceSelection } from '@/lib/reporting/workspaceScope'
 import { getReportDateBounds } from '@/lib/reporting/reportPeriod'
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
+async function GETHandler(request: NextRequest): Promise<NextResponse> {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canAccessMenu(admin, 'redemptions')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -14,3 +15,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const [tokens, bounds] = await Promise.all([listNftReportTokens(workspace), getReportDateBounds()])
   return NextResponse.json({ tokens, ...bounds })
 }
+
+export const GET = withSystemLog("/api/reports/nft-redemptions/tokens", "GET", GETHandler)

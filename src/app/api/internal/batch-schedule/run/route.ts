@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { startBatchPipeline } from '@/lib/batchPipeline'
+import { pruneSystemLogs } from '@/lib/system/logRetention'
 
 export const runtime = 'nodejs'
 
@@ -16,6 +17,7 @@ function authorized(request: NextRequest): boolean {
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!authorized(request)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  try { await pruneSystemLogs() } catch { console.error('[SystemLog] Retention maintenance failed') }
   const config = await prisma.systemConfig.findUnique({ where: { key: 'batchScheduleEnabled' }, select: { value: true } })
   if (config?.value !== 'true') return NextResponse.json({ started: false, reason: 'schedule_disabled' })
   const started = await startBatchPipeline('scheduled')

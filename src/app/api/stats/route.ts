@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getWorkspaceReportScope, parseWorkspaceSelection, tokenScopeFilter, WorkspaceNotFoundError } from '@/lib/reporting/workspaceScope'
@@ -5,7 +6,7 @@ import { startOfDayInTimeZone } from '@/lib/reporting/timezone'
 import { getReportingConfig } from '@/lib/system/config'
 import { canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
 
-export async function GET(req: NextRequest): Promise<NextResponse> {
+async function GETHandler(req: NextRequest): Promise<NextResponse> {
   try {
     const admin = await getCurrentAdmin()
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -46,3 +47,5 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Failed to fetch stats' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/stats", "GET", GETHandler)

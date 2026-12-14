@@ -7,6 +7,7 @@ import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 import { WorkspaceProvider } from '@/lib/WorkspaceContext'
 import { ChartPermissionProvider } from '@/lib/ChartPermissionContext'
+import { ActivityTracker } from '@/components/system-logs/ActivityTracker'
 
 type SidebarState = 'open' | 'narrow' | 'closed'
 interface AdminProfile {
@@ -32,10 +33,12 @@ const PAGE_LABELS: Record<string, string> = {
   '/dashboard/admin-users': 'Admin Users',
   '/dashboard/workspaces': 'Workspaces',
   '/dashboard/batch-logs': 'Batch Logs',
+  '/dashboard/system-logs': 'System Logs',
   '/dashboard/contracts': 'Contracts',
   '/dashboard/nft-instances': 'NFT Instances',
   '/dashboard/fitivity-data': 'Fitivity Data',
   '/dashboard/wallet-mapping': 'Wallet Mapping',
+  '/dashboard/wallet-address': 'Wallet Address',
   '/dashboard/fitivity-overview': 'Fitivity Overview',
 }
 
@@ -156,6 +159,7 @@ export function DashboardShell({ children, admin }: { children: React.ReactNode;
     <WorkspaceProvider allowAllWorkspaces={admin.allWorkspaces}>
       <ChartPermissionProvider chartKeys={admin.chartKeys}>
       <ChartExpansionProvider>
+      <ActivityTracker />
       <div className="grid-bg" />
       <div className="ambient-bg" />
 

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { writeSystemLog } from '@/lib/system/logging'
 import { prisma } from '@/lib/prisma'
 import { ensureDefaultSuperAdmin } from '@/lib/auth/admin'
 import { verifyPassword } from '@/lib/auth/password'
@@ -23,6 +24,7 @@ export async function POST(req: NextRequest) {
     })
 
     if (!admin || !admin.active || !verifyPassword(password, admin.passwordHash)) {
+      await writeSystemLog({ category: 'auth', action: 'auth.login', summary: 'Login rejected', actorName: 'Unknown', actorType: 'anonymous', outcome: 'failed', severity: 'warning' })
       return NextResponse.json({ error: 'Invalid username or password' }, { status: 401 })
     }
 
@@ -55,8 +57,11 @@ export async function POST(req: NextRequest) {
       expires: getSessionExpiry(),
     })
 
+    await writeSystemLog({ category: 'auth', action: 'auth.login', summary: 'Signed in', actorId: admin.id, actorName: admin.username, outcome: 'success' })
+
     return response
   } catch (error) {
+    await writeSystemLog({ category: 'error', action: 'auth.login', summary: 'Login service failed', actorName: 'System', actorType: 'system', outcome: 'failed', severity: 'error' })
     console.error('Login error:', error instanceof Error ? error.message : 'unknown')
     return NextResponse.json({ error: 'Failed to login' }, { status: 500 })
   }

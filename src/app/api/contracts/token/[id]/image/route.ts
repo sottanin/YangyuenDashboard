@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { canAccessAnyChart, canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
@@ -37,7 +38,7 @@ function denied(authorization: 'unauthorized' | 'forbidden'): NextResponse {
   return NextResponse.json({ error: authorization === 'unauthorized' ? 'Unauthorized' : 'Only superadmin can change token images' }, { status: authorization === 'unauthorized' ? 401 : 403 })
 }
 
-export async function GET(_request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
+async function GETHandler(_request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { id } = await params
@@ -58,7 +59,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext): Prom
   }
 }
 
-export async function POST(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
+async function POSTHandler(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
   const authorization = await authorizeSystemMutation()
   if (authorization !== 'allowed') return denied(authorization)
   const { id } = await params
@@ -107,7 +108,7 @@ export async function POST(request: NextRequest, { params }: RouteContext): Prom
   }
 }
 
-export async function DELETE(_request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
+async function DELETEHandler(_request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
   const authorization = await authorizeSystemMutation()
   if (authorization !== 'allowed') return denied(authorization)
   const { id } = await params
@@ -117,3 +118,9 @@ export async function DELETE(_request: NextRequest, { params }: RouteContext): P
   await removeTokenImage(token.imageKey)
   return NextResponse.json({ success: true })
 }
+
+export const GET = withSystemLog("/api/contracts/token/[id]/image", "GET", GETHandler)
+
+export const POST = withSystemLog("/api/contracts/token/[id]/image", "POST", POSTHandler)
+
+export const DELETE = withSystemLog("/api/contracts/token/[id]/image", "DELETE", DELETEHandler)

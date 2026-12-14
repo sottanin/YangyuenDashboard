@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { TokenHistoryExportLimitError } from '@/lib/reporting/tokenHistoryExport'
 import { parseReportDateRange, ReportPeriodError } from '@/lib/reporting/reportPeriod'
 import { NextRequest, NextResponse } from 'next/server'
@@ -13,7 +14,7 @@ function boundedInteger(value: string | null, fallback: number, maximum: number)
   return Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= maximum ? parsed : null
 }
 
-export async function GET(request: NextRequest) {
+async function GETHandler(request: NextRequest) {
   try {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -53,3 +54,5 @@ export async function GET(request: NextRequest) {
   }
   } catch (error) { if (error instanceof ReportPeriodError) return NextResponse.json({ error: error.message }, { status: 400 }); console.error('Token report error:', error instanceof Error ? error.message : 'unknown'); return NextResponse.json({ error: 'Unable to load token report' }, { status: 500 }) }
 }
+
+export const GET = withSystemLog("/api/reports/kap22/transactions", "GET", GETHandler)

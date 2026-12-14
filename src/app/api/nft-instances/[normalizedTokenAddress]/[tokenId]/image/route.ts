@@ -1,9 +1,10 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextResponse } from 'next/server'
 import { allowedWorkspaceIds, canAccessMenu, getCurrentAdmin } from '@/lib/auth/admin'
 import { prisma } from '@/lib/prisma'
 import { fetchRemoteImage } from '@/lib/system/remoteImage'
 
-export async function GET(
+async function GETHandler(
   _request: Request,
   { params }: { params: Promise<{ normalizedTokenAddress: string; tokenId: string }> },
 ): Promise<NextResponse> {
@@ -49,3 +50,5 @@ export async function GET(
     return new NextResponse(null, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/nft-instances/[normalizedTokenAddress]/[tokenId]/image", "GET", GETHandler)

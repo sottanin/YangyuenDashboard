@@ -96,6 +96,36 @@ model RedemptionTransactionDetail {
   @@index([toHash, timestamp])
 }
 
+model SystemLog {
+  id String @id @default(cuid())
+  occurredAt DateTime @default(now())
+  recordedAt DateTime @default(now())
+  category String
+  action String
+  severity String @default("info")
+  outcome String
+  actorId String?
+  actorName String
+  actorType String @default("admin")
+  workspaceId Int?
+  entityType String?
+  entityId String?
+  summary String
+  requestId String?
+  correlationId String?
+  jobId String?
+  route String?
+  httpMethod String?
+  statusCode Int?
+  durationMs Int?
+  metadata Json?
+  @@index([occurredAt, id])
+  @@index([category, occurredAt])
+  @@index([workspaceId, occurredAt])
+  @@index([actorId, occurredAt])
+  @@index([correlationId])
+}
+
 model BatchJobLog {
   id            String    @id @default(cuid())
   startedAt     DateTime  @default(now())

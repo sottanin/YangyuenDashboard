@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getWorkspaceReportScope, parseWorkspaceSelection, tokenScopeFilter, WorkspaceNotFoundError } from '@/lib/reporting/workspaceScope'
@@ -5,7 +6,7 @@ import { canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/a
 
 interface MonthlyVolume { mint: number; transfer: number; total: number }
 
-export async function GET(req: NextRequest): Promise<NextResponse> {
+async function GETHandler(req: NextRequest): Promise<NextResponse> {
   try {
     const admin = await getCurrentAdmin()
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -51,3 +52,5 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Failed to fetch volume data' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/charts/volume", "GET", GETHandler)

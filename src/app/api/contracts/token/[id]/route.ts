@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { authorizeSystemMutation } from '@/lib/system/authorization'
@@ -7,7 +8,7 @@ import { isTokenAddressUsed } from '@/lib/system/registryHistory'
 
 interface RouteContext { params: Promise<{ id: string }> }
 
-export async function PUT(req: NextRequest, { params }: RouteContext): Promise<NextResponse> {
+async function PUTHandler(req: NextRequest, { params }: RouteContext): Promise<NextResponse> {
   const authorization = await authorizeSystemMutation()
   if (authorization !== 'allowed') return NextResponse.json({ error: authorization === 'unauthorized' ? 'Unauthorized' : 'Only superadmin can change the contract registry' }, { status: authorization === 'unauthorized' ? 401 : 403 })
   const { id } = await params
@@ -34,7 +35,7 @@ export async function PUT(req: NextRequest, { params }: RouteContext): Promise<N
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: RouteContext): Promise<NextResponse> {
+async function DELETEHandler(_req: NextRequest, { params }: RouteContext): Promise<NextResponse> {
   const authorization = await authorizeSystemMutation()
   if (authorization !== 'allowed') return NextResponse.json({ error: authorization === 'unauthorized' ? 'Unauthorized' : 'Only superadmin can change the contract registry' }, { status: authorization === 'unauthorized' ? 401 : 403 })
   const { id } = await params
@@ -47,3 +48,7 @@ export async function DELETE(_req: NextRequest, { params }: RouteContext): Promi
   await prisma.tokenContract.delete({ where: { id } })
   return NextResponse.json({ success: true, deactivated: false })
 }
+
+export const PUT = withSystemLog("/api/contracts/token/[id]", "PUT", PUTHandler)
+
+export const DELETE = withSystemLog("/api/contracts/token/[id]", "DELETE", DELETEHandler)

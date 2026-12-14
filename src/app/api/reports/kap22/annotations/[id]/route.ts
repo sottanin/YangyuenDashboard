@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { canAccessAnyChart, canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
@@ -7,7 +8,7 @@ import { KAP22_REPORT_KEY, resolveAnnotationScope, validateAnnotationInput } fro
 
 interface RouteContext { params: Promise<{ id: string }> }
 
-export async function PUT(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
+async function PUTHandler(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canAccessMenu(admin, 'kap22-analysis') || !canAccessAnyChart(admin, ['kap22.daily-transaction-count', 'kap22.daily-transfer-volume'])) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -33,7 +34,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext): Promi
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
+async function DELETEHandler(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canAccessMenu(admin, 'kap22-analysis') || !canAccessAnyChart(admin, ['kap22.daily-transaction-count', 'kap22.daily-transfer-volume'])) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -48,3 +49,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext): Pr
   if (result.count === 0) return NextResponse.json({ error: 'Annotation not found' }, { status: 404 })
   return NextResponse.json({ success: true })
 }
+
+export const PUT = withSystemLog("/api/reports/kap22/annotations/[id]", "PUT", PUTHandler)
+
+export const DELETE = withSystemLog("/api/reports/kap22/annotations/[id]", "DELETE", DELETEHandler)

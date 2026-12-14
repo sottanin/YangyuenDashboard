@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentAdmin, isSuperAdmin } from '@/lib/auth/admin'
 import { MENU_CATALOG } from '@/lib/auth/menuCatalog'
@@ -7,7 +8,7 @@ import { prisma } from '@/lib/prisma'
 interface RouteContext { params: Promise<{ id: string }> }
 const retiredMenuKeys = new Set(['reports', 'transactions'])
 
-export async function PUT(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
+async function PUTHandler(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isSuperAdmin(admin)) return NextResponse.json({ error: 'Only superadmin can manage roles' }, { status: 403 })
@@ -42,18 +43,21 @@ export async function PUT(request: NextRequest, { params }: RouteContext): Promi
   const permittedCharts = normalizedCharts.filter((key) => CHART_CATALOG.some((chart) => chart.key === key && permissions.includes(chart.menuKey)))
   if (permittedCharts.length !== normalizedCharts.length) return NextResponse.json({ error: 'Chart permission requires its parent menu' }, { status: 400 })
   const role = await prisma.$transaction(async (tx) => {
+    const before = await tx.roleMenuPermission.findMany({ where: { roleId: id }, select: { menuKey: true } })
     await tx.roleMenuPermission.deleteMany({ where: { roleId: id } })
     await tx.roleChartPermission.deleteMany({ where: { roleId: id } })
-    return tx.adminRole.update({
+    const updated = await tx.adminRole.update({
       where: { id },
       data: { name, description: description || null, permissions: { create: permissions.map((menuKey) => ({ menuKey })) }, chartPermissions: { create: permittedCharts.map((chartKey) => ({ chartKey })) } },
       include: { permissions: true, chartPermissions: true, _count: { select: { users: true } } },
     })
+    await tx.systemLog.create({ data: { category: 'audit', action: 'role.permissions.updated', outcome: 'success', actorId: admin.id, actorName: admin.username, entityType: 'role', entityId: id, summary: 'Role and permissions updated', metadata: { changes: { name: { before: current.name, after: name }, menuKeys: { before: before.map((row) => row.menuKey), after: permissions }, chartKeys: { before: current.chartPermissions.map((row) => row.chartKey), after: permittedCharts } } } } })
+    return updated
   })
   return NextResponse.json(role)
 }
 
-export async function DELETE(_request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
+async function DELETEHandler(_request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isSuperAdmin(admin)) return NextResponse.json({ error: 'Only superadmin can manage roles' }, { status: 403 })
@@ -64,3 +68,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteContext): P
   await prisma.adminRole.delete({ where: { id } })
   return NextResponse.json({ success: true })
 }
+
+export const PUT = withSystemLog("/api/roles/[id]", "PUT", PUTHandler)
+
+export const DELETE = withSystemLog("/api/roles/[id]", "DELETE", DELETEHandler)

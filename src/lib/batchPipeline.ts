@@ -1,4 +1,6 @@
 import { prisma } from '@/lib/prisma'
+import { getCurrentAdmin } from '@/lib/auth/admin'
+import { writeSystemLog } from '@/lib/system/logging'
 import { runBatchJob, runFeeUpdateJob, runNFTInstanceUpdateJob, runRedemptionBatchJob, runWalletSyncJob } from '@/lib/batchJob'
 
 export type BatchJobKey = 'token_sync' | 'redemption' | 'wallet_sync' | 'fee_update' | 'nft_instance'
@@ -75,6 +77,8 @@ async function assertCoordinatorActive(coordinatorId: string): Promise<void> {
 export async function startBatchPipeline(trigger: BatchTrigger, jobs: BatchJobKey[] | null = null): Promise<boolean> {
   const coordinator = await claimPipeline(trigger, jobs)
   if (!coordinator) return false
+  const admin = trigger === 'manual' ? await getCurrentAdmin() : null
+  await writeSystemLog({ category: 'batch', action: 'batch.trigger', outcome: 'success', actorId: admin?.id, actorName: admin?.username ?? (trigger === 'scheduled' ? 'Scheduler' : 'System'), actorType: trigger === 'scheduled' ? 'scheduler' : 'admin', summary: `${trigger === 'scheduled' ? 'Scheduled' : 'Manual'} batch pipeline requested`, jobId: coordinator.id, correlationId: coordinator.id, entityType: 'batch', entityId: coordinator.id })
   void executePipeline(coordinator.id, jobs)
   return true
 }

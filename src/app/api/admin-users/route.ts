@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { canAccessMenu, ensureDefaultSuperAdmin, getCurrentAdmin, isSuperAdmin } from '@/lib/auth/admin'
@@ -20,7 +21,7 @@ function serializeAdmin(user: {
   return user
 }
 
-export async function GET() {
+async function GETHandler() {
   const currentAdmin = await getCurrentAdmin()
   if (!currentAdmin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canAccessMenu(currentAdmin, 'admin-users')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -46,7 +47,7 @@ export async function GET() {
   return NextResponse.json(users.map(serializeAdmin))
 }
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const currentAdmin = await getCurrentAdmin()
   if (!currentAdmin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isSuperAdmin(currentAdmin)) {
@@ -121,3 +122,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to create admin user' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/admin-users", "GET", GETHandler)
+
+export const POST = withSystemLog("/api/admin-users", "POST", POSTHandler)

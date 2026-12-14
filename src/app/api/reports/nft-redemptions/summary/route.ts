@@ -1,10 +1,11 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { canAccessAnyChart, canAccessChart, canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
 import { getNftRedemptionsSummary, getNftRedemptionInsights, InvalidReportTokenError } from '@/lib/reporting/nftRedemptionsAnalysis'
 import { parseReportDateRange, getPreviousReportRange, ReportPeriodError } from '@/lib/reporting/reportPeriod'
 import { isSelectableReportWorkspace, parseWorkspaceSelection } from '@/lib/reporting/workspaceScope'
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
+async function GETHandler(request: NextRequest): Promise<NextResponse> {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canAccessMenu(admin, 'redemptions') || !canAccessAnyChart(admin, ['nft.nft-mint', 'nft.nft-burn', 'nft.kap20-burn', 'nft.kap20-fee'])) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -43,3 +44,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Unable to load NFT redemption summary' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/reports/nft-redemptions/summary", "GET", GETHandler)

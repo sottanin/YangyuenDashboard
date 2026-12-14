@@ -1,9 +1,10 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { authorizeSystemMutation } from '@/lib/system/authorization'
 import { allowedWorkspaceIds, getCurrentAdmin } from '@/lib/auth/admin'
 
-export async function GET() {
+async function GETHandler() {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const workspaceIds = allowedWorkspaceIds(admin)
@@ -17,7 +18,7 @@ export async function GET() {
   return NextResponse.json(workspaces)
 }
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const authorization = await authorizeSystemMutation()
   if (authorization !== 'allowed') return NextResponse.json({ error: authorization === 'unauthorized' ? 'Unauthorized' : 'Only superadmin can change workspaces' }, { status: authorization === 'unauthorized' ? 401 : 403 })
   let body: { name?: unknown; externalId?: unknown; description?: unknown }
@@ -41,3 +42,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Workspace name or Workspace ID already exists' }, { status: 409 })
   }
 }
+
+export const GET = withSystemLog("/api/workspaces", "GET", GETHandler)
+
+export const POST = withSystemLog("/api/workspaces", "POST", POSTHandler)

@@ -1,10 +1,11 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { canAccessChart, canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
 import { getWorkspaceReportScope, parseWorkspaceSelection } from '@/lib/reporting/workspaceScope'
 
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   try {
     const admin = await getCurrentAdmin()
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -82,3 +83,5 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch heatmap data' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/charts/heatmap", "GET", GETHandler)

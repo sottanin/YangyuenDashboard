@@ -1,10 +1,11 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
 import { getWorkspaceReportScope, parseWorkspaceSelection } from '@/lib/reporting/workspaceScope'
 import type { Prisma } from '@prisma/client'
 
-export async function GET(req: NextRequest) {
+async function GETHandler(req: NextRequest) {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canAccessMenu(admin, 'transactions')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -76,3 +77,5 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch transactions' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/transactions", "GET", GETHandler)

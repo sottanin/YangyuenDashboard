@@ -59,7 +59,7 @@ export function TopBar({ onToggleSidebar, sidebarExpanded, sidebarControls, curr
 
   return (
     <div data-dashboard-topbar className="sticky top-0 z-20 -mx-6 -mt-6 mb-6 px-6 pt-4 pb-3 glass-strong border-b border-default">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <button type="button" data-sidebar-toggle aria-label="Toggle sidebar" aria-expanded={sidebarExpanded} aria-controls={sidebarControls} className="btn btn-ghost min-h-11 min-w-11 shrink-0 focus-visible:ring-2 focus-visible:ring-accent" onClick={onToggleSidebar} title="Toggle sidebar">
             <Icon name="panel" size={16} />
@@ -71,7 +71,7 @@ export function TopBar({ onToggleSidebar, sidebarExpanded, sidebarControls, curr
           </div>
         </div>
 
-        <div className="flex min-w-0 shrink items-center gap-1 sm:gap-2">
+        <div className="flex w-full min-w-0 shrink flex-wrap items-center justify-between gap-1 sm:w-auto sm:flex-nowrap sm:justify-start sm:gap-2">
           <div className="max-w-[76px] whitespace-nowrap text-right text-[9px] leading-tight text-muted sm:max-w-none sm:text-[10px]" role="status" aria-live="polite" title={lastSyncedAt ? new Date(lastSyncedAt).toLocaleString('en-GB', { timeZone: 'Asia/Bangkok' }) : 'No completed sync'}>
             <div className="hidden text-faint lg:block">Last synced</div>
             <div className="font-medium text-default">{syncStatus === 'loading' ? 'Syncing…' : syncStatus === 'unavailable' ? 'Sync unavailable' : lastSyncedAt ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(lastSyncedAt)) : 'Not synced yet'}</div>

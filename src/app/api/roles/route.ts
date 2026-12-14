@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { canAccessMenu, getCurrentAdmin, isSuperAdmin } from '@/lib/auth/admin'
@@ -8,7 +9,7 @@ import { prisma } from '@/lib/prisma'
 const menuKeys = new Set<string>(MENU_CATALOG.map((menu) => menu.key))
 const retiredMenuKeys = new Set(['reports', 'transactions'])
 
-export async function GET(): Promise<NextResponse> {
+async function GETHandler(): Promise<NextResponse> {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canAccessMenu(admin, 'roles')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -29,7 +30,7 @@ export async function GET(): Promise<NextResponse> {
   })
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function POSTHandler(request: NextRequest): Promise<NextResponse> {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!isSuperAdmin(admin)) return NextResponse.json({ error: 'Only superadmin can manage roles' }, { status: 403 })
@@ -63,3 +64,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Failed to create role' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/roles", "GET", GETHandler)
+
+export const POST = withSystemLog("/api/roles", "POST", POSTHandler)

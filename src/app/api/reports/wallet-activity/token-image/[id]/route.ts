@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { canAccessAnyChart, canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
 import { prisma } from '@/lib/prisma'
@@ -6,7 +7,7 @@ import { detectTokenImageType, readTokenImage } from '@/lib/system/tokenImages'
 
 interface RouteContext { params: Promise<{ id: string }> }
 
-export async function GET(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
+async function GETHandler(request: NextRequest, { params }: RouteContext): Promise<NextResponse> {
   const admin = await getCurrentAdmin()
   if (!admin) return new NextResponse(null, { status: 401 })
   if (!canAccessMenu(admin, 'wallets')) return new NextResponse(null, { status: 403 })
@@ -31,3 +32,5 @@ export async function GET(request: NextRequest, { params }: RouteContext): Promi
     return new NextResponse(null, { status: 404 })
   }
 }
+
+export const GET = withSystemLog("/api/reports/wallet-activity/token-image/[id]", "GET", GETHandler)

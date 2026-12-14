@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { getCurrentAdmin } from '@/lib/auth/admin'
 
 export const CONFIG_DEFAULTS = {
   reportingTimezone: 'Asia/Bangkok',
@@ -7,6 +8,9 @@ export const CONFIG_DEFAULTS = {
   aggregateMarketplaceVersions: 'true',
   batchCutoffDays: '7',
   batchScheduleEnabled: 'false',
+  logRetentionUsageDays: '90',
+  logRetentionErrorDays: '180',
+  logRetentionAuditDays: '365',
 } as const
 
 export type ConfigKey = keyof typeof CONFIG_DEFAULTS
@@ -25,6 +29,7 @@ function isIanaTimezone(value: string): boolean {
 
 export function validateConfigValue(key: ConfigKey, value: string): string | null {
   if (value.length > 100) return 'Configuration value is too long'
+  if (key.startsWith('logRetention')) return /^\d+$/.test(value) && Number(value) >= (key === 'logRetentionAuditDays' ? 365 : key === 'logRetentionUsageDays' ? 90 : 180) && Number(value) <= 3650 ? null : 'Log retention must be between the category default and 3650 days'
   if (key === 'reportingTimezone') return isIanaTimezone(value) ? null : 'Reporting timezone must be a valid IANA timezone'
   if (key === 'businessHistoryStart') return Number.isNaN(Date.parse(value)) ? 'Business history start must be a valid date and time' : null
   if (key === 'defaultReportRangeDays') return ['7', '30', '90', 'all'].includes(value) ? null : 'Default report range must be 7, 30, 90, or all'
@@ -64,10 +69,18 @@ export async function getReportingConfig(): Promise<ReportingConfig> {
 }
 
 export async function saveReportingConfig(values: Partial<ReportingConfig>): Promise<ReportingConfig> {
-  await prisma.$transaction(Object.entries(values).map(([key, value]) => prisma.systemConfig.upsert({
-    where: { key },
-    create: { key, value },
-    update: { value },
-  })))
+  const admin = await getCurrentAdmin()
+  if (!admin) throw new Error('Unauthorized')
+  await prisma.$transaction(async (tx) => {
+    const rows = await tx.systemConfig.findMany({ where: { key: { in: CONFIG_KEYS } } })
+    const before = Object.fromEntries(rows.map((row) => [row.key, row.value]))
+    const changes: Record<string, { before: string; after: string }> = {}
+    for (const [key, value] of Object.entries(values)) {
+      if (!CONFIG_KEYS.includes(key as ConfigKey)) throw new Error('Unsupported configuration key')
+      changes[key] = { before: before[key] ?? CONFIG_DEFAULTS[key as ConfigKey], after: value }
+      await tx.systemConfig.upsert({ where: { key }, create: { key, value }, update: { value } })
+    }
+    await tx.systemLog.create({ data: { category: 'audit', action: 'settings.updated', outcome: 'success', actorId: admin.id, actorName: admin.username, entityType: 'config', summary: 'System settings updated', metadata: { changes } } })
+  })
   return getReportingConfig()
 }

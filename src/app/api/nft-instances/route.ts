@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { allowedWorkspaceIds, canAccessMenu, getCurrentAdmin } from '@/lib/auth/admin'
@@ -12,7 +13,7 @@ function positiveInteger(value: string | null, fallback: number, maximum?: numbe
   return maximum ? Math.min(parsed, maximum) : parsed
 }
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
+async function GETHandler(request: NextRequest): Promise<NextResponse> {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canAccessMenu(admin, 'nft-instances')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -89,3 +90,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Unable to load NFT instances' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/nft-instances", "GET", GETHandler)

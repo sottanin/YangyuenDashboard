@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { Prisma, type Wallet } from '@prisma/client'
 import { NextRequest, NextResponse } from 'next/server'
 import { canAccessChart, canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
@@ -30,7 +31,7 @@ function page(value: string | null): number { const parsed = /^\d+$/.test(value 
 function search(value: string | null): string { return (value ?? '').trim().slice(0, 128) }
 function like(value: string): string { return `%${value.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_')}%` }
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
+async function GETHandler(request: NextRequest): Promise<NextResponse> {
   try {
     const admin = await getCurrentAdmin()
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -167,3 +168,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Failed to load wallet activity report' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/reports/wallet-activity", "GET", GETHandler)

@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { compareReportValues, getPreviousReportRange, parseReportDateRange, ReportPeriodError } from '@/lib/reporting/reportPeriod'
 import { NextRequest, NextResponse } from 'next/server'
 import { canAccessAnyChart, canAccessChart, canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
@@ -6,7 +7,7 @@ import { parseWorkspaceSelection } from '@/lib/reporting/workspaceScope'
 
 const SUMMARY_CHARTS = ['kap20.mint', 'kap20.backup-wallet', 'kap20.workspace-wallet', 'kap20.distributor-pool', 'kap20.user-wallet', 'kap20.redemption-burn', 'kap20.redemption-fee', 'kap20.daily-transaction-count', 'kap20.daily-transfer-volume', 'kap20.activity-heatmap', 'kap20.conversion-balance'] as const
 const RECONCILIATION_CHARTS = ['kap20.mint', 'kap20.backup-wallet', 'kap20.workspace-wallet', 'kap20.distributor-pool', 'kap20.user-wallet', 'kap20.redemption-burn', 'kap20.redemption-fee'] as const
-export async function GET(request: NextRequest): Promise<NextResponse> {
+async function GETHandler(request: NextRequest): Promise<NextResponse> {
   try {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -31,3 +32,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   })
   } catch (error) { if (error instanceof ReportPeriodError) return NextResponse.json({ error: error.message }, { status: 400 }); console.error('Token report error:', error instanceof Error ? error.message : 'unknown'); return NextResponse.json({ error: 'Unable to load token report' }, { status: 500 }) }
 }
+
+export const GET = withSystemLog("/api/reports/kap20/summary", "GET", GETHandler)

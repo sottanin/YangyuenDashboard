@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
@@ -25,7 +26,7 @@ function serialize(row: {
   return { ...row, totalValue: row.totalValue.toString(), date: row.date.toISOString().slice(0, 10), updatedAt: row.updatedAt.toISOString() }
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function POSTHandler(request: NextRequest): Promise<NextResponse> {
   const denied = await authorize()
   if (denied) return denied
   const body = await request.json().catch(() => null) as { identifier?: unknown; userId?: unknown; metricType?: unknown; dateFrom?: unknown; dateTo?: unknown; date?: unknown } | null
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   return NextResponse.json({ rows: rows.map(serialize) })
 }
 
-export async function PATCH(request: NextRequest): Promise<NextResponse> {
+async function PATCHHandler(request: NextRequest): Promise<NextResponse> {
   const denied = await authorize()
   if (denied) return denied
   const body = await request.json().catch(() => null) as { id?: unknown; totalValue?: unknown; isCal?: unknown; updatedAt?: unknown } | null
@@ -72,3 +73,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
   if (!row) return NextResponse.json({ error: 'Record not found' }, { status: 404 })
   return NextResponse.json({ row: serialize(row) })
 }
+
+export const POST = withSystemLog("/api/fitivity-data/records", "POST", POSTHandler)
+
+export const PATCH = withSystemLog("/api/fitivity-data/records", "PATCH", PATCHHandler)

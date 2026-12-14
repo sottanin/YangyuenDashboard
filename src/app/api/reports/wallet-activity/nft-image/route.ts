@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { canAccessChart, canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
 import { prisma } from '@/lib/prisma'
@@ -6,7 +7,7 @@ import { normalizeAddress } from '@/lib/system/addresses'
 import { fetchRemoteImage } from '@/lib/system/remoteImage'
 import { detectTokenImageType, readTokenImage } from '@/lib/system/tokenImages'
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
+async function GETHandler(request: NextRequest): Promise<NextResponse> {
   const admin = await getCurrentAdmin()
   if (!admin) return new NextResponse(null, { status: 401 })
   if (!canAccessMenu(admin, 'wallets')) return new NextResponse(null, { status: 403 })
@@ -45,3 +46,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
   return new NextResponse(null, { status: 404 })
 }
+
+export const GET = withSystemLog("/api/reports/wallet-activity/nft-image", "GET", GETHandler)

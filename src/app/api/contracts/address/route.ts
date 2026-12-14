@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { authorizeSystemMutation } from '@/lib/system/authorization'
@@ -6,7 +7,7 @@ import { parseAddressRegistryInput } from '@/lib/system/registry'
 import { isUniqueConstraintError } from '@/lib/system/databaseErrors'
 import { allowedWorkspaceIds, canAccessMenu, getCurrentAdmin } from '@/lib/auth/admin'
 
-export async function GET(): Promise<NextResponse> {
+async function GETHandler(): Promise<NextResponse> {
   try {
     const admin = await getCurrentAdmin()
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -24,7 +25,7 @@ export async function GET(): Promise<NextResponse> {
   }
 }
 
-export async function POST(req: NextRequest): Promise<NextResponse> {
+async function POSTHandler(req: NextRequest): Promise<NextResponse> {
   const authorization = await authorizeSystemMutation()
   if (authorization !== 'allowed') return NextResponse.json({ error: authorization === 'unauthorized' ? 'Unauthorized' : 'Only superadmin can change the contract registry' }, { status: authorization === 'unauthorized' ? 401 : 403 })
   try {
@@ -48,3 +49,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Failed to create system address registry record' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/contracts/address", "GET", GETHandler)
+
+export const POST = withSystemLog("/api/contracts/address", "POST", POSTHandler)

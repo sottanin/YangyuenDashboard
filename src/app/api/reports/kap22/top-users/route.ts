@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { parseReportDateRange, ReportPeriodError } from '@/lib/reporting/reportPeriod'
 import { NextRequest, NextResponse } from 'next/server'
 import { getKap22TopUsers } from '@/lib/reporting/kap22Analysis'
@@ -5,7 +6,7 @@ import { isValidAddress, normalizeAddress } from '@/lib/system/addresses'
 import { parseWorkspaceSelection, WorkspaceNotFoundError } from '@/lib/reporting/workspaceScope'
 import { canAccessAnyChart, canAccessChart, canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
 
-export async function GET(request: NextRequest) {
+async function GETHandler(request: NextRequest) {
   try {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -29,3 +30,5 @@ export async function GET(request: NextRequest) {
   }
   } catch (error) { if (error instanceof ReportPeriodError) return NextResponse.json({ error: error.message }, { status: 400 }); console.error('Token report error:', error instanceof Error ? error.message : 'unknown'); return NextResponse.json({ error: 'Unable to load token report' }, { status: 500 }) }
 }
+
+export const GET = withSystemLog("/api/reports/kap22/top-users", "GET", GETHandler)

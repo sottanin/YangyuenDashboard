@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
@@ -19,7 +20,7 @@ interface CountRow { count: bigint }
 function array(values: string[]): Prisma.Sql { return values.length ? Prisma.sql`ARRAY[${Prisma.join(values.map((v) => v.toLowerCase()))}]::text[]` : Prisma.sql`ARRAY[]::text[]` }
 function dec(value?: Prisma.Decimal | null): Prisma.Decimal { return value ?? new Prisma.Decimal(0) }
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
+async function GETHandler(request: NextRequest): Promise<NextResponse> {
   try {
     const admin = await getCurrentAdmin()
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -215,3 +216,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Failed to load overview report' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/reports/overview", "GET", GETHandler)

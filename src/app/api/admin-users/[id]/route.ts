@@ -1,10 +1,11 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { canAccessMenu, getCurrentAdmin, isSuperAdmin } from '@/lib/auth/admin'
 import { hashPassword } from '@/lib/auth/password'
 import { prisma } from '@/lib/prisma'
 
-export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function PUTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const currentAdmin = await getCurrentAdmin()
   if (!currentAdmin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canAccessMenu(currentAdmin, 'admin-users')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -67,7 +68,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       }
     }
 
-    const user = await prisma.adminUser.update({
+    const user = await prisma.$transaction(async (tx) => {
+    const updated = await tx.adminUser.update({
       where: { id },
       data: {
         username: body.username?.trim() || existing.username,
@@ -93,6 +95,20 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         workspaces: { select: { workspace: { select: { id: true, name: true } } } },
       },
     })
+    await tx.systemLog.create({ data: {
+      category: 'audit', action: 'admin.updated', outcome: 'success', actorId: currentAdmin.id, actorName: currentAdmin.username,
+      entityType: 'admin-user', entityId: id, summary: 'Administrator profile and access updated',
+      metadata: { changes: {
+        username: { before: existing.username, after: updated.username },
+        name: { before: existing.name, after: updated.name },
+        active: { before: existing.active, after: updated.active },
+        role: { before: existing.role, after: updated.role },
+        roleIds: { before: existingAssignments?.roles.map((row) => row.roleId) ?? [], after: roleIds },
+        workspaceIds: { before: existingAssignments?.workspaces.map((row) => row.workspaceId) ?? [], after: workspaceIds },
+      }, passwordChanged: Boolean(body.password) },
+    } })
+    return updated
+    })
 
     return NextResponse.json(user)
   } catch (error) {
@@ -104,7 +120,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function DELETEHandler(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const currentAdmin = await getCurrentAdmin()
   if (!currentAdmin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canAccessMenu(currentAdmin, 'admin-users')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -132,3 +148,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   await prisma.adminUser.delete({ where: { id } })
   return NextResponse.json({ success: true })
 }
+
+export const PUT = withSystemLog("/api/admin-users/[id]", "PUT", PUTHandler)
+
+export const DELETE = withSystemLog("/api/admin-users/[id]", "DELETE", DELETEHandler)

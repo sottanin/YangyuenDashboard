@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { allowedWorkspaceIds, canAccessMenu, getCurrentAdmin } from '@/lib/auth/admin'
@@ -48,7 +49,7 @@ function parseImageUrl(value: unknown): string | null | undefined {
   }
 }
 
-export async function PUT(
+async function PUTHandler(
   request: NextRequest,
   { params }: { params: Promise<{ normalizedTokenAddress: string; tokenId: string }> },
 ): Promise<NextResponse> {
@@ -123,3 +124,5 @@ export async function PUT(
     return NextResponse.json({ error: 'Unable to update NFT instance' }, { status: 500 })
   }
 }
+
+export const PUT = withSystemLog("/api/nft-instances/[normalizedTokenAddress]/[tokenId]", "PUT", PUTHandler)

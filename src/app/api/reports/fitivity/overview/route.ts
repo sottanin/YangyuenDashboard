@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { allowedWorkspaceIds, canAccessChart, canAccessMenu, getCurrentAdmin } from '@/lib/auth/admin'
@@ -40,7 +41,7 @@ function average(total: Prisma.Decimal, users: bigint): string {
   return users === BigInt(0) ? '0' : total.div(users.toString()).toString()
 }
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
+async function GETHandler(request: NextRequest): Promise<NextResponse> {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canAccessMenu(admin, 'fitivity-overview')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -285,3 +286,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Unable to load Fitivity overview' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/reports/fitivity/overview", "GET", GETHandler)

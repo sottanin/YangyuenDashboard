@@ -1,8 +1,9 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { canAccessMenu, getCurrentAdmin } from '@/lib/auth/admin'
 import { BATCH_JOB_FNS, startBatchPipeline, type BatchJobKey } from '@/lib/batchPipeline'
 
-export async function POST(req: NextRequest) {
+async function POSTHandler(req: NextRequest) {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canAccessMenu(admin, 'batch-logs')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -35,3 +36,5 @@ export async function POST(req: NextRequest) {
   if (!started) return NextResponse.json({ message: 'Batch job already running' }, { status: 409 })
   return NextResponse.json({ message: jobs.length > 0 ? `Started: ${jobs.join(', ')}` : 'Batch job started' }, { status: 202 })
 }
+
+export const POST = withSystemLog("/api/batch/run", "POST", POSTHandler)

@@ -1,8 +1,9 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { authorizeSystemMutation } from '@/lib/system/authorization'
 
-export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function PUTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authorization = await authorizeSystemMutation()
   if (authorization !== 'allowed') return NextResponse.json({ error: authorization === 'unauthorized' ? 'Unauthorized' : 'Only superadmin can change workspaces' }, { status: authorization === 'unauthorized' ? 401 : 403 })
   const { id } = await params
@@ -38,7 +39,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function DELETEHandler(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const authorization = await authorizeSystemMutation()
   if (authorization !== 'allowed') return NextResponse.json({ error: authorization === 'unauthorized' ? 'Unauthorized' : 'Only superadmin can change workspaces' }, { status: authorization === 'unauthorized' ? 401 : 403 })
   const { id } = await params
@@ -66,3 +67,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   await prisma.workspace.delete({ where: { id: numId } })
   return NextResponse.json({ success: true })
 }
+
+export const PUT = withSystemLog("/api/workspaces/[id]", "PUT", PUTHandler)
+
+export const DELETE = withSystemLog("/api/workspaces/[id]", "DELETE", DELETEHandler)

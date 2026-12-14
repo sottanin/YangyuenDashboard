@@ -1,9 +1,10 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { listKap22Tokens } from '@/lib/reporting/kap22Analysis'
 import { parseWorkspaceSelection, WorkspaceNotFoundError } from '@/lib/reporting/workspaceScope'
 import { canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
 
-export async function GET(request: NextRequest) {
+async function GETHandler(request: NextRequest) {
   const admin = await getCurrentAdmin()
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canAccessMenu(admin, 'kap22-analysis')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -18,3 +19,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to load KAP-22 tokens' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/reports/kap22/tokens", "GET", GETHandler)

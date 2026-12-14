@@ -1,9 +1,10 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { canAccessMenu, canAccessWorkspace, getCurrentAdmin } from '@/lib/auth/admin'
 import { getWorkspaceReportScope, parseWorkspaceSelection } from '@/lib/reporting/workspaceScope'
 
-export async function GET(request: NextRequest) {
+async function GETHandler(request: NextRequest) {
   try {
     const admin = await getCurrentAdmin()
     if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -40,3 +41,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch tokens' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/tokens", "GET", GETHandler)

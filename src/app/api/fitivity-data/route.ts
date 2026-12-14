@@ -1,3 +1,4 @@
+import { withSystemLog } from '@/lib/system/logging'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -14,7 +15,7 @@ async function authorize(): Promise<NextResponse | null> {
   return NextResponse.json({ error: result === 'unauthorized' ? 'Unauthorized' : 'Only superadmin can import Fitivity data' }, { status: result === 'unauthorized' ? 401 : 403 })
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function POSTHandler(request: NextRequest): Promise<NextResponse> {
   const denied = await authorize()
   if (denied) return denied
   try {
@@ -44,7 +45,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
+async function GETHandler(request: NextRequest): Promise<NextResponse> {
   const denied = await authorize()
   if (denied) return denied
   const jobId = request.nextUrl.searchParams.get('jobId')
@@ -68,3 +69,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     pagination: { page, pageSize, total: filteredTotal, totalPages: Math.max(1, Math.ceil(filteredTotal / pageSize)) },
   })
 }
+
+export const POST = withSystemLog("/api/fitivity-data", "POST", POSTHandler)
+
+export const GET = withSystemLog("/api/fitivity-data", "GET", GETHandler)

@@ -1,8 +1,9 @@
+import { withSystemLog } from '@/lib/system/logging'
 import { NextRequest, NextResponse } from 'next/server'
 import { getReportingConfig, parseConfigPayload, saveReportingConfig } from '@/lib/system/config'
 import { authorizeSystemMutation } from '@/lib/system/authorization'
 
-export async function GET(): Promise<NextResponse> {
+async function GETHandler(): Promise<NextResponse> {
   try {
     return NextResponse.json(await getReportingConfig())
   } catch (error) {
@@ -11,7 +12,7 @@ export async function GET(): Promise<NextResponse> {
   }
 }
 
-export async function PUT(req: NextRequest): Promise<NextResponse> {
+async function PUTHandler(req: NextRequest): Promise<NextResponse> {
   const authorization = await authorizeSystemMutation()
   if (authorization !== 'allowed') return NextResponse.json({ error: authorization === 'unauthorized' ? 'Unauthorized' : 'Only superadmin can change SYSTEM configuration' }, { status: authorization === 'unauthorized' ? 401 : 403 })
   try {
@@ -24,3 +25,7 @@ export async function PUT(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Failed to update configuration' }, { status: 500 })
   }
 }
+
+export const GET = withSystemLog("/api/config", "GET", GETHandler)
+
+export const PUT = withSystemLog("/api/config", "PUT", PUTHandler)

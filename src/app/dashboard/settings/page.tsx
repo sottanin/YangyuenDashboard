@@ -13,6 +13,9 @@ interface ConfigValues {
   aggregateMarketplaceVersions: string
   batchCutoffDays: string
   batchScheduleEnabled: string
+  logRetentionUsageDays: string
+  logRetentionErrorDays: string
+  logRetentionAuditDays: string
 }
 interface Readiness {
   ready: boolean
@@ -23,6 +26,7 @@ interface Readiness {
 const EMPTY_CONFIG: ConfigValues = {
   reportingTimezone: 'Asia/Bangkok', businessHistoryStart: '2025-10-29T14:02:37+07:00', defaultReportRangeDays: '30',
   aggregateMarketplaceVersions: 'true', batchCutoffDays: '7', batchScheduleEnabled: 'false',
+  logRetentionUsageDays: '90', logRetentionErrorDays: '180', logRetentionAuditDays: '365',
 }
 
 function localDateTimeValue(value: string): string {
@@ -121,6 +125,11 @@ export default function SettingsPage(): React.JSX.Element {
               </Card>
             </>
           )}
+          <Card title="System Log retention" subtitle="Hourly maintenance removes up to 1,000 expired events. Existing Batch Logs records remain available.">
+            <div className="grid gap-3 md:grid-cols-3">{([
+              ['logRetentionUsageDays', 'Usage', 90], ['logRetentionErrorDays', 'Errors, batch and system', 180], ['logRetentionAuditDays', 'Audit and authentication', 365],
+            ] as const).map(([key, label, minimum]) => <label key={key} className="text-xs text-muted">{label} · days<input type="number" className="input mt-2 min-h-11 w-full" min={minimum} max={3650} step={1} value={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })} /><span className="mt-1 block text-faint">Minimum {minimum} days</span></label>)}</div>
+          </Card>
           {(error || success) && <div role="status" className={`rounded-xl border p-3 text-sm ${error ? 'border-red-400/30 text-red-400' : 'border-emerald-400/30 text-emerald-500'}`}>{error ?? success}</div>}
           <div className="flex flex-wrap justify-end gap-3"><button type="button" className="btn btn-ghost min-h-11" disabled={!dirty || saving} onClick={() => { setForm(saved); setError(null); setSuccess(null) }}>Discard changes</button><button type="button" className="btn btn-primary min-h-11" disabled={!dirty || saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save settings'}</button></div>
         </div>

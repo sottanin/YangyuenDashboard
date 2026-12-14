@@ -1,10 +1,12 @@
 export const MENU_CATALOG = [
+  { key: 'system-logs', label: 'System Logs', section: 'System', href: '/dashboard/system-logs', icon: 'history' },
   { key: 'overview', label: 'Overview', section: 'Workspace', href: '/dashboard', icon: 'home' },
   { key: 'kap20-analysis', label: 'Tokens', section: 'Workspace', href: '/dashboard/tokens', icon: 'coin' },
   { key: 'kap22-analysis', label: 'Point Tokens', section: 'Workspace', href: '/dashboard/point-tokens', icon: 'coins' },
   { key: 'redemptions', label: 'NFT Redemptions', section: 'Workspace', href: '/dashboard/nft-redemptions', icon: 'nft' },
   { key: 'nft-vouchers', label: 'NFT Vouchers', section: 'Workspace', href: '/dashboard/nft-vouchers', icon: 'ticket' },
   { key: 'wallets', label: 'Wallet Activity', section: 'Workspace', href: '/dashboard/wallet-activity', icon: 'wallet' },
+  { key: 'wallet-address', label: 'Wallet Address', section: 'Workspace', href: '/dashboard/wallet-address', icon: 'wallet' },
   { key: 'fitivity-overview', label: 'Fitivity', section: 'Workspace', href: '/dashboard/fitivity-overview', icon: 'pulse' },
   { key: 'batch-logs', label: 'Batch Logs', section: 'System', href: '/dashboard/batch-logs', icon: 'history', badge: 'Job' },
   { key: 'contracts', label: 'Contracts', section: 'System', href: '/dashboard/contracts', icon: 'contract' },
