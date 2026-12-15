@@ -1,3 +1,5 @@
+import { excelFilename } from './exportTelemetry'
+
 export type ExcelValue = string | number | null
 
 export interface ExcelExportData {
@@ -29,7 +31,7 @@ export async function downloadExcel(data: ExcelExportData, filename: string): Pr
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `${filename.replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-|-$/g, '')}.xlsx`
+  link.download = excelFilename(filename)
   document.body.appendChild(link)
   try { link.click() } finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000) }
 }

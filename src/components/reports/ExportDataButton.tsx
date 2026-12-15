@@ -3,15 +3,19 @@
 import { useRef, useState } from 'react'
 import { Icon } from '@/components/ui/Icon'
 import { downloadExcel, type ExcelExportData } from '@/lib/reporting/exportExcel'
+import { recordExcelExport } from '@/lib/reporting/exportTelemetry'
+import { useWorkspace } from '@/lib/WorkspaceContext'
 
 interface Props {
+  chartKeys: string[]
   title: string
   filename: string
   disabled: boolean
   getData: () => ExcelExportData | Promise<ExcelExportData>
 }
 
-export function ExportDataButton({ title, filename, disabled, getData }: Props): React.JSX.Element {
+export function ExportDataButton({ chartKeys, title, filename, disabled, getData }: Props): React.JSX.Element {
+  const { selected } = useWorkspace()
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState(false)
@@ -20,11 +24,20 @@ export function ExportDataButton({ title, filename, disabled, getData }: Props):
     if (pending.current || disabled) return
     pending.current = true
     setBusy(true); setError(false); setStatus('กำลังสร้างไฟล์ Excel')
+    const exportId = crypto.randomUUID()
+    const workspaceId = selected.id
+    const attempted = recordExcelExport(chartKeys, workspaceId, exportId, 'attempted', filename, null)
+    let rowCount: number | null = null
     try {
       const data = await getData()
+      rowCount = data.rows.length
       await downloadExcel(data, filename)
-      setStatus('ดาวน์โหลดไฟล์ Excel แล้ว')
+      const recorded = await recordExcelExport(chartKeys, workspaceId, exportId, 'browser-triggered', filename, rowCount)
+      const complete = recorded && await attempted
+      setStatus(complete ? 'สร้างไฟล์ Excel และส่งคำสั่งดาวน์โหลดให้เบราว์เซอร์แล้ว' : 'ส่งคำสั่งดาวน์โหลดแล้ว แต่บันทึก System Logs ไม่ครบ กรุณาตรวจสอบ')
+      if (!complete) setError(true)
     } catch (reason: unknown) {
+      await recordExcelExport(chartKeys, workspaceId, exportId, 'failed', filename, rowCount)
       setError(true); setStatus(reason instanceof Error ? reason.message : 'ไม่สามารถส่งออกข้อมูลได้ กรุณาลองอีกครั้ง')
     } finally { pending.current = false; setBusy(false) }
   }
